@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Data Explorer Lab v2</title>
+  <style>
+    body {
+      font-family: Arial;
+      background: #eef3f8;
+      padding: 20px;
+    }
+
+    .box {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    input, button {
+      padding: 8px;
+      margin: 5px;
+    }
+
+    canvas {
+      margin-top: 20px;
+      background: #fafafa;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+
+<body>
+
+<h1>📊 Data Explorer Lab v2</h1>
+
+<div class="box">
+  <input type="text" id="dataInput" placeholder="contoh: 10,20,30,40">
+  <button onclick="analisis()">Analisis</button>
+
+  <h3>Statistik:</h3>
+  <p id="mean"></p>
+  <p id="median"></p>
+  <p id="modus"></p>
+  <p id="outlier"></p>
+
+  <canvas id="chart" width="500" height="300"></canvas>
+</div>
+
+<script>
+function analisis() {
+  let data = document.getElementById("dataInput").value
+    .split(",")
+    .map(Number)
+    .filter(x => !isNaN(x));
+
+  if (data.length === 0) return;
+
+  // Mean
+  let mean = data.reduce((a,b)=>a+b,0)/data.length;
+
+  // Median
+  let sorted = [...data].sort((a,b)=>a-b);
+  let mid = Math.floor(sorted.length/2);
+  let median = sorted.length % 2 !== 0 
+    ? sorted[mid] 
+    : (sorted[mid-1]+sorted[mid])/2;
+
+  // Modus
+  let freq = {};
+  data.forEach(x => freq[x] = (freq[x]||0)+1);
+  let modus = Object.keys(freq).reduce((a,b)=> freq[a]>freq[b]?a:b);
+
+  // Outlier (IQR method)
+  let q1 = sorted[Math.floor(sorted.length/4)];
+  let q3 = sorted[Math.floor(sorted.length*3/4)];
+  let iqr = q3 - q1;
+  let outliers = data.filter(x => x < q1-1.5*iqr || x > q3+1.5*iqr);
+
+  document.getElementById("mean").innerHTML = "Mean: " + mean.toFixed(2);
+  document.getElementById("median").innerHTML = "Median: " + median;
+  document.getElementById("modus").innerHTML = "Modus: " + modus;
+  document.getElementById("outlier").innerHTML = 
+    outliers.length ? "Outlier: " + outliers.join(", ") : "Tidak ada outlier";
+
+  drawChart(data);
+}
+
+function drawChart(data) {
+  let canvas = document.getElementById("chart");
+  let ctx = canvas.getContext("2d");
+
+  ctx.clearRect(0,0,500,300);
+
+  let max = Math.max(...data);
+  let barWidth = 40;
+  let gap = 20;
+
+  data.forEach((val,i)=>{
+    let height = (val/max)*200;
+    ctx.fillRect(i*(barWidth+gap)+30, 250-height, barWidth, height);
+    ctx.fillText(val, i*(barWidth+gap)+35, 260);
+  });
+}
+</script>
+
+</body>
+</html>
